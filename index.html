@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>青鬼風ホラーゲーム</title>
+
+<style>
+body{
+background:black;
+color:white;
+text-align:center;
+font-family:sans-serif;
+}
+
+canvas{
+background:#111;
+border:3px solid white;
+margin-top:10px;
+}
+
+#msg{
+font-size:20px;
+margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>青鬼風ホラーゲーム</h1>
+<p>矢印キー / WASDで移動　鍵を取って出口へ</p>
+
+<canvas id="game" width="640" height="480"></canvas>
+<div id="msg"></div>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const msg = document.getElementById("msg");
+
+const tile=32;
+
+const map=[
+"####################",
+"#P....#...........E#",
+"#.##..#..####..##..#",
+"#.....#.....#......#",
+"#.....#####.#..D...#",
+"#.........#.#......#",
+"#....K....#........#",
+"#.........#####....#",
+"#..................#",
+"####################"
+];
+
+let player={x:0,y:0};
+let oni={x:15,y:7};
+let hasKey=false;
+
+for(let y=0;y<map.length;y++){
+for(let x=0;x<map[y].length;x++){
+if(map[y][x]=="P"){
+player.x=x;
+player.y=y;
+}
+}
+}
+
+let keys={};
+let gameOver=false;
+let clear=false;
+
+document.addEventListener("keydown",e=>{
+keys[e.key.toLowerCase()]=true;
+});
+
+document.addEventListener("keyup",e=>{
+keys[e.key.toLowerCase()]=false;
+});
+
+function getTile(x,y){
+return map[y][x];
+}
+
+function setTile(x,y,v){
+map[y]=map[y].substring(0,x)+v+map[y].substring(x+1);
+}
+
+function wall(x,y){
+
+let t=getTile(x,y);
+
+if(t=="#") return true;
+
+if(t=="D" && !hasKey) return true;
+
+return false;
+
+}
+
+function update(){
+
+if(gameOver||clear) return;
+
+let nx=player.x;
+let ny=player.y;
+
+if(keys["arrowup"]||keys["w"]) ny--;
+if(keys["arrowdown"]||keys["s"]) ny++;
+if(keys["arrowleft"]||keys["a"]) nx--;
+if(keys["arrowright"]||keys["d"]) nx++;
+
+if(!wall(nx,ny)){
+player.x=nx;
+player.y=ny;
+}
+
+let t=getTile(player.x,player.y);
+
+if(t=="K"){
+hasKey=true;
+setTile(player.x,player.y,".");
+msg.textContent="鍵を手に入れた！";
+}
+
+if(t=="D" && hasKey){
+setTile(player.x,player.y,".");
+msg.textContent="扉を開けた";
+}
+
+if(t=="E"){
+clear=true;
+msg.textContent="脱出成功！";
+}
+
+moveOni();
+
+if(player.x==oni.x && player.y==oni.y){
+gameOver=true;
+msg.textContent="青鬼に捕まった… GAME OVER";
+}
+
+}
+
+function moveOni(){
+
+let dx=player.x-oni.x;
+let dy=player.y-oni.y;
+
+let ox=oni.x;
+let oy=oni.y;
+
+if(Math.abs(dx)>Math.abs(dy)){
+oni.x+=Math.sign(dx);
+}else{
+oni.y+=Math.sign(dy);
+}
+
+if(getTile(oni.x,oni.y)=="#"){
+oni.x=ox;
+oni.y=oy;
+}
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+for(let y=0;y<map.length;y++){
+for(let x=0;x<map[y].length;x++){
+
+let t=map[y][x];
+
+let px=x*tile;
+let py=y*tile;
+
+if(t=="#"){
+ctx.fillStyle="#333";
+ctx.fillRect(px,py,tile,tile);
+}
+
+if(t=="E"){
+ctx.fillStyle="green";
+ctx.fillRect(px,py,tile,tile);
+}
+
+if(t=="K"){
+ctx.fillStyle="yellow";
+ctx.fillRect(px+8,py+8,16,16);
+}
+
+if(t=="D"){
+ctx.fillStyle="brown";
+ctx.fillRect(px,py,tile,tile);
+}
+
+}
+}
+
+ctx.fillStyle="white";
+ctx.fillRect(player.x*tile,player.y*tile,tile,tile);
+
+ctx.fillStyle="blue";
+ctx.fillRect(oni.x*tile,oni.y*tile,tile,tile);
+
+drawLight();
+
+}
+
+function drawLight(){
+
+let cx=player.x*tile+tile/2;
+let cy=player.y*tile+tile/2;
+
+let g=ctx.createRadialGradient(cx,cy,40,cx,cy,180);
+
+g.addColorStop(0,"rgba(0,0,0,0)");
+g.addColorStop(1,"rgba(0,0,0,0.95)");
+
+ctx.fillStyle=g;
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+}
+
+function loop(){
+update();
+draw();
+requestAnimationFrame(loop);
+}
+
+loop();
+
+</script>
+
+</body>
+</html>
